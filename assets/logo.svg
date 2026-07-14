@@ -1,0 +1,42 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#132036"/>
+      <stop offset="1" stop-color="#1B2E4A"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#19B893"/>
+      <stop offset="1" stop-color="#0E7C66"/>
+    </linearGradient>
+  </defs>
+
+  <!-- squircle app tile -->
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#bg)"/>
+
+  <!-- faint orbit ring -->
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#3A4E6E" stroke-width="6" opacity="0.55"/>
+
+  <!-- directed flows (transmitter at top radiates outward) -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M 512 212 C 700 300, 760 400, 771 662" stroke="url(#teal)" stroke-width="34" opacity="0.95"/>
+    <path d="M 512 212 C 324 300, 264 400, 253 662" stroke="url(#teal)" stroke-width="22" opacity="0.75"/>
+    <path d="M 512 212 C 560 420, 540 560, 512 812" stroke="url(#teal)" stroke-width="14" opacity="0.55"/>
+    <path d="M 253 662 C 340 760, 420 800, 512 812" stroke="#5B7396" stroke-width="12" opacity="0.7"/>
+    <path d="M 771 662 C 690 764, 600 802, 512 812" stroke="#5B7396" stroke-width="12" opacity="0.7"/>
+  </g>
+
+  <!-- receiver nodes -->
+  <circle cx="253" cy="662" r="56" fill="#E8EDF5"/>
+  <circle cx="771" cy="662" r="56" fill="#E8EDF5"/>
+  <circle cx="512" cy="812" r="44" fill="#9FB0C9"/>
+
+  <!-- transmitter node -->
+  <circle cx="512" cy="212" r="96" fill="url(#teal)"/>
+  <circle cx="512" cy="212" r="96" fill="none" stroke="#0A5F4E" stroke-width="6" opacity="0.6"/>
+  <!-- candle glyph inside the transmitter -->
+  <g stroke="#FFFFFF" stroke-width="14" stroke-linecap="round">
+    <line x1="478" y1="176" x2="478" y2="248"/>
+    <line x1="512" y1="160" x2="512" y2="264"/>
+    <line x1="546" y1="188" x2="546" y2="236"/>
+  </g>
+</svg>
