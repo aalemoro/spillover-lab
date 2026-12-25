@@ -10,4 +10,5 @@ venv/
 .DS_Store
 Thumbs.db
 *.spec
+!packaging/macos/SpilloverLab.spec
 packaging/macos/*.provisionprofile
