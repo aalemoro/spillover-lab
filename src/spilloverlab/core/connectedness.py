@@ -29,7 +29,34 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from .var_model import VARResult, fit_var
+from .var_model import VARResult, fit_var, require_finite
+
+# Labels of the margins of the connectedness table. A series cannot carry one
+# of them: its row or column would be overwritten by the margin.
+MARGINS = ("FROM", "TO", "NET")
+
+
+def check_names(names) -> list[str]:
+    """Return the series names as a list, or say why they cannot be used.
+
+    The table and the rolling output are labelled by series name, so a name
+    that is also a margin of the table (``NET`` is a ticker, for one), or a
+    name used twice, would silently replace another row or column.
+    """
+    names = list(names)
+    for name in names:
+        if str(name) in MARGINS:
+            raise ValueError(
+                f"a series is named {str(name)!r}, which is also a margin of the "
+                f"connectedness table ({', '.join(MARGINS)}): rename that column"
+            )
+    for name in names:
+        if names.count(name) > 1:
+            raise ValueError(
+                f"{names.count(name)} series are named {str(name)!r}: "
+                "give each column a name of its own"
+            )
+    return names
 
 
 def generalized_fevd(var: VARResult, horizon: int) -> np.ndarray:
@@ -118,6 +145,7 @@ class ConnectednessResult:
         Extra column 'FROM' and extra rows 'TO' / 'NET'; the bottom-right
         cell of 'TO' holds the total connectedness index.
         """
+        check_names(self.names)
         pw = self.pairwise
         df = pd.DataFrame(pw, index=self.names, columns=self.names)
         df["FROM"] = self.from_others
@@ -134,12 +162,11 @@ def connectedness(
     horizon: int = 10,
 ) -> ConnectednessResult:
     """Full-sample Diebold-Yilmaz connectedness for a (T, N) panel."""
+    names = check_names(data.columns)
     values = np.asarray(data, dtype=float)
-    var = fit_var(values, lags=lags, names=list(data.columns))
+    var = fit_var(values, lags=lags, names=names)
     fevd = generalized_fevd(var, horizon=horizon)
-    return ConnectednessResult(
-        fevd=fevd, names=list(data.columns), horizon=horizon, lags=lags
-    )
+    return ConnectednessResult(fevd=fevd, names=names, horizon=horizon, lags=lags)
 
 
 def rolling_connectedness(
@@ -157,10 +184,10 @@ def rolling_connectedness(
     """
     if window >= len(data):
         raise ValueError("window must be shorter than the sample")
-    names = list(data.columns)
+    names = check_names(data.columns)
     records: list[dict] = []
     index: list = []
-    values = np.asarray(data, dtype=float)
+    values = require_finite(np.asarray(data, dtype=float), names)
 
     for end in range(window, len(data) + 1, step):
         chunk = values[end - window : end]
