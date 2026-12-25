@@ -33,6 +33,20 @@ DEFAULT_TICKERS = {
 }
 
 
+def to_returns(px: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Daily log returns in percent, and the rows of ``px`` that hold a price
+    that is zero or negative.
+
+    There is no log return into or out of such a price (the front WTI future
+    settled at -37.63 on 20 April 2020), so the days around it are left out
+    of the returns; the second value is there for the caller to say so.
+    """
+    not_positive = px[(px <= 0).any(axis=1)]
+    positive = px.where(px > 0)
+    rets = (100.0 * np.log(positive / positive.shift(1))).dropna().round(4)
+    return rets, not_positive
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tickers", nargs="+", default=list(DEFAULT_TICKERS))
@@ -54,7 +68,11 @@ def main() -> None:
 
     px = px.rename(columns=DEFAULT_TICKERS)
     px = px.ffill(limit=3).dropna()
-    rets = (100.0 * np.log(px / px.shift(1))).dropna().round(4)
+    rets, not_positive = to_returns(px)
+    for day, row in not_positive.iterrows():
+        for name, price in row[row <= 0].items():
+            print(f"{name} was {price:g} on {day.date()}: no log return exists into "
+                  "or out of that price, so the days around it are left out.")
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

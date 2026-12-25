@@ -32,6 +32,26 @@ def test_the_app_carries_the_same_panel():
     assert packaged.read_bytes() == (ROOT / "data" / "sample_returns.csv").read_bytes()
 
 
+def test_the_data_script_leaves_out_the_days_around_a_price_that_is_not_positive():
+    import numpy as np
+
+    days = pd.bdate_range("2020-04-16", periods=5)
+    px = pd.DataFrame({"OIL": [19.87, 18.27, -37.63, 10.01, 13.78],
+                       "GOLD": [1731.7, 1698.8, 1711.2, 1687.8, 1738.3]}, index=days)
+    rets, not_positive = load_script("fetch_data").to_returns(px)
+    # 17 April is a return between two positive prices, and so is 22 April;
+    # the 20th and the 21st have none for oil and go for every series.
+    assert list(rets.index) == [days[1], days[4]]
+    assert rets.loc[days[1], "OIL"] == round(100 * np.log(18.27 / 19.87), 4)
+    assert rets.loc[days[4], "GOLD"] == round(100 * np.log(1738.3 / 1687.8), 4)
+    assert list(not_positive.index) == [days[2]]
+    assert not_positive.loc[days[2], "OIL"] == -37.63
+
+    # With positive prices nothing is left out but the first day.
+    rets, not_positive = load_script("fetch_data").to_returns(px.abs())
+    assert list(rets.index) == list(days[1:]) and not_positive.empty
+
+
 def blocks(language):
     return re.findall(rf"```{language}\n(.*?)```", README, flags=re.S)
 
