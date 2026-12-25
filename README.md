@@ -90,6 +90,13 @@ python scripts/fetch_data.py                       # default 6-asset global pane
 python scripts/fetch_data.py --tickers ^GSPC ^FTSE GC=F BTC-USD --start 2015-01-01
 ```
 
+The script writes daily log returns in percent to `data/returns.csv`. Two things it does to the prices, and says when it does them:
+
+- Bitcoin trades every day and exchanges do not, so days on which at most half of the series have a price are left out. Kept in, every weekend would add two rows where Bitcoin moves and everything else returns exactly zero.
+- There is no log return into or out of a price that is zero or negative. With the default tickers that is the front WTI future on 20 April 2020 (−37.63): that day and the next are left out.
+
+A market closed on a day when most others trade keeps its last price, for up to three days, and so returns zero that day.
+
 Load the resulting CSV via **Open CSV…**, pick a transform (log returns from prices, |r| or r² as volatility proxies), set the VAR order `p`, forecast horizon `H` and rolling window, and hit **Run analysis**. Log returns need positive prices: a zero or negative one is refused with the name of the series and the day, instead of being dropped (the front WTI future settled below zero on 20 April 2020).
 
 > ⚠️ **Note on the bundled dataset**: `data/sample_returns.csv` is *simulated* (a factor model with an engineered crisis regime, see `scripts/make_sample_data.py`). It exists so the app works out of the box offline. For any real analysis, build your own panel with `scripts/fetch_data.py`.
@@ -206,7 +213,7 @@ Read a row as "where the variance of this series comes from" and a column as "wh
 - **Rows are normalized to sum to 100**, as in Diebold and Yilmaz (2012), so a `TO` total can exceed 100 and the generalized shares are not the orthogonal ones.
 - **Rolling windows only.** No time-varying-parameter VAR and no frequency decomposition yet (see the roadmap). A panel shorter than a window still gets its table and network; the rolling tab says that no window fits.
 - **The bundled panel is simulated.** Its numbers illustrate the charts and say nothing about markets.
-- **The window has been seen by CI offscreen.** The tests drive the real widgets without a display on Linux, macOS and Windows; the screenshots were rendered the same way by `scripts/make_screenshots.py`. `scripts/fetch_data.py` needs Yahoo Finance and is not run in CI.
+- **The window has been seen by CI offscreen.** The tests drive the real widgets without a display on Linux, macOS and Windows; the screenshots were rendered the same way by `scripts/make_screenshots.py`. `scripts/fetch_data.py` needs Yahoo Finance: CI runs its two commands only when the workflow is started by hand.
 
 For research and teaching. Not investment advice.
 

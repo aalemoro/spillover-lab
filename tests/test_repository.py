@@ -52,6 +52,29 @@ def test_the_data_script_leaves_out_the_days_around_a_price_that_is_not_positive
     assert list(rets.index) == list(days[1:]) and not_positive.empty
 
 
+def test_the_data_script_leaves_out_days_on_which_most_series_did_not_trade():
+    import numpy as np
+
+    days = pd.date_range("2024-01-04", periods=6)          # Thursday to Tuesday
+    weekend = days.day_of_week >= 5
+    px = pd.DataFrame({name: np.where(weekend, np.nan, 100.0 + np.arange(6)) for name in "ABCDE"}, index=days)
+    px["BTC"] = 40_000.0 + np.arange(6)
+    px.loc[days[4], "C"] = np.nan                           # one market closed on the Monday
+    script = load_script("fetch_data")
+    kept, closed = script.trading_days(px)
+    assert list(closed) == list(days[weekend])
+    assert list(kept.index) == list(days[~weekend])         # the Monday stays: five of six traded
+    # Without the weekend rows, no series has a return of exactly zero but C,
+    # on the day its market was closed.
+    rets, _ = script.to_returns(kept.ffill(limit=3).dropna())
+    assert (rets == 0).sum().to_dict() == {"A": 0, "B": 0, "C": 1, "D": 0, "E": 0, "BTC": 0}
+
+    # Series that all trade every day keep every day.
+    every_day = px[["BTC"]].assign(ETH=2_000.0 + np.arange(6), SOL=90.0 + np.arange(6))
+    kept, closed = script.trading_days(every_day)
+    assert len(kept) == 6 and len(closed) == 0
+
+
 def blocks(language):
     return re.findall(rf"```{language}\n(.*?)```", README, flags=re.S)
 

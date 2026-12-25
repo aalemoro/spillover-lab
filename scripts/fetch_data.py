@@ -33,6 +33,19 @@ DEFAULT_TICKERS = {
 }
 
 
+def trading_days(px: pd.DataFrame) -> tuple[pd.DataFrame, pd.DatetimeIndex]:
+    """The rows on which more than half of the series have a price, and the
+    days of the rows that were left out.
+
+    Bitcoin trades every day and exchanges do not. Kept in, every Saturday
+    and Sunday would be a row where one series moves and all the others,
+    filled with Friday's close, return exactly zero: two observations in
+    seven that say the markets have nothing to do with each other.
+    """
+    traded = px.notna().sum(axis=1) * 2 > px.shape[1]
+    return px[traded], px.index[~traded]
+
+
 def to_returns(px: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Daily log returns in percent, and the rows of ``px`` that hold a price
     that is zero or negative.
@@ -67,6 +80,13 @@ def main() -> None:
         raise SystemExit("need at least two tickers")
 
     px = px.rename(columns=DEFAULT_TICKERS)
+    px, closed = trading_days(px)
+    if len(closed):
+        print(f"Left out {len(closed)} days on which at most half of the series had a "
+              "price (weekends, when a series that trades every day sits beside "
+              "ones that do not).")
+    # A market closed while most others trade keeps its last price for up to
+    # three days, which gives it a return of zero on those days.
     px = px.ffill(limit=3).dropna()
     rets, not_positive = to_returns(px)
     for day, row in not_positive.iterrows():
