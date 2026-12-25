@@ -97,6 +97,8 @@ The script writes daily log returns in percent to `data/returns.csv`. Two things
 
 A market closed on a day when most others trade keeps its last price, for up to three days, and so returns zero that day.
 
+On 25 December 2026 the first command left out 1,250 days and wrote 2,756 observations of the six series, from 5 January 2016 on; the second left out 1,361 and wrote 3,015 of four ([CI run](https://github.com/aalemoro/spillover-lab/actions/runs/51737393363), which also loads each file and prints its table).
+
 Load the resulting CSV via **Open CSV…**, pick a transform (log returns from prices, |r| or r² as volatility proxies), set the VAR order `p`, forecast horizon `H` and rolling window, and hit **Run analysis**. Log returns need positive prices: a zero or negative one is refused with the name of the series and the day, instead of being dropped (the front WTI future settled below zero on 20 April 2020).
 
 > ⚠️ **Note on the bundled dataset**: `data/sample_returns.csv` is *simulated* (a factor model with an engineered crisis regime, see `scripts/make_sample_data.py`). It exists so the app works out of the box offline. For any real analysis, build your own panel with `scripts/fetch_data.py`.
@@ -213,7 +215,7 @@ Read a row as "where the variance of this series comes from" and a column as "wh
 - **Rows are normalized to sum to 100**, as in Diebold and Yilmaz (2012), so a `TO` total can exceed 100 and the generalized shares are not the orthogonal ones.
 - **Rolling windows only.** No time-varying-parameter VAR and no frequency decomposition yet (see the roadmap). A panel shorter than a window still gets its table and network; the rolling tab says that no window fits.
 - **The bundled panel is simulated.** Its numbers illustrate the charts and say nothing about markets.
-- **The window has been seen by CI offscreen.** The tests drive the real widgets without a display on Linux, macOS and Windows; the screenshots were rendered the same way by `scripts/make_screenshots.py`. `scripts/fetch_data.py` needs Yahoo Finance: CI runs its two commands only when the workflow is started by hand.
+- **The window has been seen by CI offscreen.** The tests drive the real widgets without a display on Linux, macOS and Windows; the screenshots were rendered the same way by `scripts/make_screenshots.py`. `scripts/fetch_data.py` needs Yahoo Finance: CI runs its two commands only when the workflow is started by hand, last on 25 December 2026.
 
 For research and teaching. Not investment advice.
 
