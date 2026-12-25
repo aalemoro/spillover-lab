@@ -55,13 +55,17 @@ jobs:
   # The Quick start of the README as written, then the whole suite with the
   # app, which the tests drive on Qt's offscreen platform, and the three ways
   # of starting it.
+  #
+  # macOS only when the workflow is started by hand: GitHub waits fifteen
+  # minutes for a macOS runner and then cancels the job, which on 25 December
+  # 2026 turned a run red with nothing wrong in it.
   app:
     name: App, ${{ matrix.os }}, Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
         python-version: ["3.12"]
         include:
           - os: ubuntu-latest
@@ -151,13 +155,14 @@ jobs:
           PY
 
   # The standalone app, built with the commands of the README, and started.
+  # macOS, again, only when the workflow is started by hand.
   package:
     name: Standalone app, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["macos-latest", "windows-latest"]' || '["windows-latest"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v7
