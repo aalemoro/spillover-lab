@@ -81,6 +81,21 @@ class VARResult:
         return bool(np.max(np.abs(np.linalg.eigvals(companion))) < 1.0)
 
 
+def require_finite(data: np.ndarray, names: list[str] | None = None) -> np.ndarray:
+    """Return ``data`` unchanged, or name the first value that is missing or
+    infinite. Least squares on such a value fails with a message about the
+    SVD, or returns numbers that mean nothing."""
+    bad = np.argwhere(~np.isfinite(data))
+    if len(bad):
+        row, col = (int(i) for i in bad[0])
+        series = names[col] if names else f"column {col}"
+        raise ValueError(
+            f"the panel holds {len(bad)} value(s) that are missing or infinite, "
+            f"the first in row {row} of {series!r}: remove or fill them before estimating"
+        )
+    return data
+
+
 def fit_var(data: np.ndarray, lags: int, names: list[str] | None = None) -> VARResult:
     """Fit a VAR(p) with a constant by multivariate least squares.
 
@@ -94,6 +109,7 @@ def fit_var(data: np.ndarray, lags: int, names: list[str] | None = None) -> VARR
     if data.ndim != 2:
         raise ValueError("data must be a 2-D array of shape (T, N)")
     t_obs, n = data.shape
+    require_finite(data, list(names) if names else None)
     if lags < 1:
         raise ValueError("lags must be >= 1")
     if t_obs <= n * lags + 1:
