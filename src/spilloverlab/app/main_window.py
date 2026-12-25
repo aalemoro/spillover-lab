@@ -135,10 +135,15 @@ class AnalysisWorker(QThread):
     def run(self):
         try:
             res = connectedness(self.panel, lags=self.lags, horizon=self.horizon)
-            roll = rolling_connectedness(
-                self.panel, window=self.window, lags=self.lags,
-                horizon=self.horizon, step=self.step,
-            )
+            if self.window < len(self.panel):
+                roll = rolling_connectedness(
+                    self.panel, window=self.window, lags=self.lags,
+                    horizon=self.horizon, step=self.step,
+                )
+            else:
+                # Too few observations for a single window: the table and
+                # the network can still be shown.
+                roll = pd.DataFrame()
             self.finished_ok.emit(res, roll)
         except Exception as exc:  # surfaced in the UI
             self.failed.emit(str(exc))
@@ -159,6 +164,9 @@ class MainWindow(QMainWindow):
         self.raw: pd.DataFrame | None = None
         self.panel: pd.DataFrame | None = None
         self.worker: AnalysisWorker | None = None
+        # The rolling window of the last analysis, which is shorter than the
+        # one asked for when the panel is short.
+        self.window_used: int | None = None
 
         central = QWidget(objectName="Central")
         root = QHBoxLayout(central)
@@ -203,18 +211,21 @@ class MainWindow(QMainWindow):
         lay.addWidget(self.cmb_transform)
 
         lay.addWidget(section("Model"))
-        self.spn_lags = self._spin(1, 10, 2, "VAR order p")
-        self.spn_horizon = self._spin(2, 50, 10, "Forecast horizon H")
-        self.spn_window = self._spin(60, 1000, 200, "Rolling window (obs)")
-        self.spn_step = self._spin(1, 50, 5, "Rolling step (obs)")
+        self.spn_lags = self._spin(1, 10, 2, "Lags of the VAR")
+        self.spn_horizon = self._spin(2, 50, 10, "Forecast horizon of the variance decomposition, in steps")
+        self.spn_window = self._spin(60, 1000, 200, "Observations in a rolling window")
+        self.spn_step = self._spin(1, 50, 5, "Observations between two rolling windows")
+        # Captions short enough for the sidebar: the longer ones used to be
+        # cut off ("Forecast horizon H (ste"). The tooltips say the rest.
         for spin, caption in (
             (self.spn_lags, "VAR order p"),
-            (self.spn_horizon, "Forecast horizon H (steps)"),
-            (self.spn_window, "Rolling window (observations)"),
-            (self.spn_step, "Rolling step"),
+            (self.spn_horizon, "Horizon H (steps)"),
+            (self.spn_window, "Rolling window (obs)"),
+            (self.spn_step, "Rolling step (obs)"),
         ):
             row = QHBoxLayout()
             cap = QLabel(caption)
+            cap.setToolTip(spin.toolTip())
             row.addWidget(cap, stretch=1)
             row.addWidget(spin)
             lay.addLayout(row)
@@ -342,6 +353,7 @@ class MainWindow(QMainWindow):
             return
 
         window = min(self.spn_window.value(), max(len(self.panel) - 10, 60))
+        self.window_used = window
         self.btn_run.setEnabled(False)
         self.btn_run.setText("Estimating\u2026")
         self.statusBar().showMessage(
@@ -362,8 +374,14 @@ class MainWindow(QMainWindow):
         self.lbl_total.setText(f"{res.total:.1f}%")
         self.table_view.setModel(FrameModel(res.table(), heat=True, decimals=1))
         self.net_canvas.show_result(res)
-        if not roll.empty:
-            self.roll_canvas.show_result(roll, window=self.spn_window.value())
+        window = self.window_used or self.spn_window.value()
+        if roll.empty:
+            self.roll_canvas.show_message(
+                f"No rolling window fits: the panel has {len(self.panel)} observations "
+                f"and a window takes {window}.\nThe table and the network use the whole panel."
+            )
+        else:
+            self.roll_canvas.show_result(roll, window=window)
         self._refresh_data_tab(self.panel)
         self.statusBar().showMessage(
             f"Done \u2014 VAR({res.lags}), H={res.horizon}, "

@@ -101,14 +101,16 @@ class NetworkCanvas(FigureCanvasQTAgg):
 class RollingCanvas(FigureCanvasQTAgg):
     def __init__(self) -> None:
         super().__init__(_base_figure())
-        self._placeholder()
+        self.show_message("Run an analysis to plot rolling connectedness")
 
-    def _placeholder(self) -> None:
+    def show_message(self, text: str) -> None:
+        """A line of text in place of the chart: before the first analysis,
+        and when the last one had no rolling window to show."""
         self.figure.clear()
         ax = self.figure.add_subplot(111)
         ax.axis("off")
         ax.text(
-            0.5, 0.5, "Run an analysis to plot rolling connectedness",
+            0.5, 0.5, text,
             ha="center", va="center", color=theme.MUTED, fontsize=11,
         )
         self.draw_idle()
@@ -130,7 +132,7 @@ class RollingCanvas(FigureCanvasQTAgg):
         ax1.plot(roll.index, roll["total"], color=theme.SIGNAL, lw=1.8)
         ax1.fill_between(roll.index, roll["total"], color=theme.SIGNAL, alpha=0.12)
         ax1.set_ylabel("Total connectedness (%)", fontsize=9, color=theme.INK)
-        ax1.set_title(f"Rolling {window}-day window", fontsize=10,
+        ax1.set_title(f"Rolling window of {window} observations", fontsize=10,
                       color=theme.MUTED, loc="left")
 
         net_cols = [c for c in roll.columns if c.startswith("net_")]
