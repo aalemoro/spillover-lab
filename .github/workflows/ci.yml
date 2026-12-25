@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      live:
+        description: "Also run scripts/fetch_data.py against Yahoo Finance"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -222,3 +227,36 @@ jobs:
           Write-Output "SpilloverLab.exe: still running after 15 seconds"
           taskkill /PID $process.Id /T /F | Out-Null
           exit 0
+
+  # The two commands of the README that download data. They need Yahoo
+  # Finance, so they run only when the workflow is started by hand and asked
+  # to. Each panel is then loaded and estimated the way the app would.
+  live:
+    name: scripts/fetch_data.py against Yahoo Finance
+    if: github.event_name == 'workflow_dispatch' && inputs.live
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pandas
+      - name: The commands of the README, each followed by what the app would make of the file
+        run: |
+          cat > estimate.py <<'PY'
+          from spilloverlab.core import datatools
+          from spilloverlab.core.connectedness import connectedness
+
+          panel = datatools.load_panel("data/returns.csv")
+          print(panel.shape, panel.index[0].date(), "to", panel.index[-1].date())
+          print(panel.loc["2020-04-15":"2020-04-24"].to_string())
+          result = connectedness(panel, lags=2, horizon=10)
+          print(result.table().round(1).to_string())
+          print(f"Total connectedness: {result.total:.1f}%")
+          assert panel.shape[0] > 1000 and panel.shape[1] >= 4, panel.shape
+          PY
+          pip install yfinance
+          python scripts/fetch_data.py                       # default 6-asset global panel
+          PYTHONPATH=src python estimate.py
+          python scripts/fetch_data.py --tickers ^GSPC ^FTSE GC=F BTC-USD --start 2015-01-01
+          PYTHONPATH=src python estimate.py
